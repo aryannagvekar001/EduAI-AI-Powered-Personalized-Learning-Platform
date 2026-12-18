@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – EduAI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="fw-bold mb-1">Welcome back, {{ current_user.name }}</h3>
+    <p class="text-secondary mb-0">Daily Goal: <span class="text-info fw-semibold">{{ current_user.daily_goal_minutes }} mins/day</span> • Level: <span class="text-light">{{ current_user.knowledge_level }}</span></p>
+  </div>
+  <a href="{{ url_for('tutor.index') }}" class="btn btn-primary">
+    <i class="bi bi-robot me-1"></i> Ask AI Tutor
+  </a>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="text-secondary small">Total Learning Hours</span>
+        <div class="stat-icon" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6;">
+          <i class="bi bi-clock-history"></i>
+        </div>
+      </div>
+      <h3 class="fw-bold mb-0">{{ total_hours }} hrs</h3>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="text-secondary small">Completed Courses</span>
+        <div class="stat-icon" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6;">
+          <i class="bi bi-award"></i>
+        </div>
+      </div>
+      <h3 class="fw-bold mb-0">{{ completed_courses }} / {{ total_courses }}</h3>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="text-secondary small">Learning Streak</span>
+        <div class="stat-icon" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">
+          <i class="bi bi-fire"></i>
+        </div>
+      </div>
+      <h3 class="fw-bold mb-0">{{ current_user.learning_streak }} Days</h3>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="text-secondary small">Overall Progress</span>
+        <div class="stat-icon" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4;">
+          <i class="bi bi-graph-up"></i>
+        </div>
+      </div>
+      <h3 class="fw-bold mb-2">{{ overall_progress }}%</h3>
+      <div class="progress">
+        <div class="progress-bar" style="width: {{ overall_progress }}%;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Continue Learning & Recommended -->
+  <div class="col-lg-7">
+    {% if continue_course %}
+    <div class="edu-card mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Continue Learning</span>
+        <small class="text-secondary">{{ continue_course.difficulty }}</small>
+      </div>
+      <h5 class="fw-bold mb-1">{{ continue_course.title }}</h5>
+      <p class="text-secondary small mb-3">{{ continue_course.description }}</p>
+      <a href="{{ url_for('learning.course_detail', course_id=continue_course.id) }}" class="btn btn-primary btn-sm">
+        Resume Course <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    {% endif %}
+
+    <div class="edu-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-semibold mb-0"><i class="bi bi-stars text-info me-2"></i>Recommended Next Lessons</h5>
+        <a href="{{ url_for('personalized.index') }}" class="small text-info text-decoration-none">View All</a>
+      </div>
+      {% if profile.next_lessons %}
+        <div class="list-group list-group-flush">
+          {% for lesson in profile.next_lessons %}
+          <a href="{{ url_for('learning.course_detail', course_id=lesson.chapter.course_id, lesson_id=lesson.id) }}"
+             class="list-group-item list-group-item-action bg-transparent text-light border-secondary-subtle d-flex justify-content-between align-items-center px-0">
+            <div>
+              <div class="fw-medium">{{ lesson.title }}</div>
+              <small class="text-secondary">{{ lesson.chapter.course.subject }} • {{ lesson.duration_minutes }} min</small>
+            </div>
+            <i class="bi bi-chevron-right text-secondary"></i>
+          </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-secondary small mb-0">You have completed all available lessons! Great job!</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Recent Activity -->
+  <div class="col-lg-5">
+    <div class="edu-card h-100">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-activity text-primary me-2"></i>Recent Activity</h5>
+      {% if recent_activities %}
+        <div class="d-flex flex-column gap-3">
+          {% for act in recent_activities %}
+          <div class="d-flex align-items-start gap-3 pb-2 border-bottom border-secondary-subtle">
+            <div class="stat-icon" style="width: 34px; height: 34px; background: rgba(59, 130, 246, 0.12); color: #3b82f6;">
+              <i class="bi bi-check2-circle"></i>
+            </div>
+            <div class="flex-grow-1">
+              <div class="small fw-medium">{{ act.description }}</div>
+              <small class="text-secondary" style="font-size: 0.75rem;">
+                {{ act.created_at.strftime('%b %d, %H:%M') }} • {{ act.minutes_spent }} min
+              </small>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-secondary small mb-0">No recent activity yet. Start a course or take a quiz!</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

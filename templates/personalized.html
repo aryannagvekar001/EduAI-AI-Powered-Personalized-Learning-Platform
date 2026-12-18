@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Personalized Learning – EduAI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-stars text-info me-2"></i>Personalized Learning</h3>
+  <p class="text-secondary mb-0">Adaptive learning path tailored to your knowledge level, quiz performance, and goals.</p>
+</div>
+
+<!-- Profile Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card">
+      <small class="text-secondary d-block mb-1">Current Learning Level</small>
+      <h4 class="fw-bold text-info mb-0">{{ profile.level }}</h4>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <small class="text-secondary d-block mb-1">Recommended Difficulty</small>
+      <h4 class="fw-bold text-primary mb-0">{{ profile.recommended_difficulty }}</h4>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <small class="text-secondary d-block mb-1">Quiz Average</small>
+      <h4 class="fw-bold mb-0">{{ profile.overall_avg }}%</h4>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <small class="text-secondary d-block mb-1">Learning Improvement</small>
+      <h4 class="fw-bold {% if profile.improvement >= 0 %}text-success{% else %}text-warning{% endif %} mb-0">
+        {% if profile.improvement >= 0 %}+{% endif %}{{ profile.improvement }}%
+      </h4>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Strong & Weak Topics -->
+  <div class="col-lg-6">
+    <div class="edu-card h-100">
+      <h5 class="fw-semibold mb-3">Performance Analysis</h5>
+      <div class="mb-3">
+        <small class="text-success fw-semibold d-block mb-2"><i class="bi bi-check-circle me-1"></i>Strong Topics (≥ 75%)</small>
+        {% if profile.strong_topics %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for item in profile.strong_topics %}
+              <span class="badge bg-success-subtle text-success px-3 py-2">{{ item.subject }} ({{ item.average }}%)</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-secondary small mb-0">Take quizzes to identify your strong subjects.</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <small class="text-warning fw-semibold d-block mb-2"><i class="bi bi-exclamation-circle me-1"></i>Topics to Improve (&lt; 75%)</small>
+        {% if profile.weak_topics %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for item in profile.weak_topics %}
+              <span class="badge bg-warning-subtle text-warning px-3 py-2">{{ item.subject }} ({{ item.average }}%)</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-secondary small mb-0">No weak topics detected yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommended Next Lessons -->
+  <div class="col-lg-6">
+    <div class="edu-card h-100">
+      <h5 class="fw-semibold mb-3">Recommended Next Lessons</h5>
+      {% if profile.next_lessons %}
+        <div class="list-group list-group-flush">
+          {% for lesson in profile.next_lessons %}
+          <a href="{{ url_for('learning.course_detail', course_id=lesson.chapter.course_id, lesson_id=lesson.id) }}"
+             class="list-group-item list-group-item-action bg-transparent text-light border-secondary-subtle px-0 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-medium">{{ lesson.title }}</div>
+              <small class="text-secondary">{{ lesson.chapter.course.subject }} • {{ lesson.difficulty }}</small>
+            </div>
+            <span class="btn btn-sm btn-outline-light">Start</span>
+          </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-secondary small mb-0">All lessons completed!</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Initial Knowledge Assessment -->
+<div class="edu-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="fw-semibold mb-0">Initial Knowledge Assessment</h5>
+      <small class="text-secondary">Answer 3 quick questions to calibrate your learning level.</small>
+    </div>
+    {% if current_user.assessment_completed %}
+      <span class="badge bg-success-subtle text-success">Completed</span>
+    {% endif %}
+  </div>
+
+  <form method="POST" action="{{ url_for('personalized.index') }}">
+    <div class="mb-3">
+      <label class="form-label fw-medium">1. In Python, what is the output of <code>len([10, 20, 30])</code>?</label>
+      <select name="q1" class="form-select" required>
+        <option value="A">2</option>
+        <option value="B">3</option>
+        <option value="C">30</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-medium">2. Solve for x: <code>2x - 4 = 10</code></label>
+      <select name="q2" class="form-select" required>
+        <option value="A">x = 7</option>
+        <option value="B">x = 3</option>
+        <option value="C">x = 5</option>
+      </select>
+    </div>
+    <div class="mb-4">
+      <label class="form-label fw-medium">3. Which type of Machine Learning learns from labeled data?</label>
+      <select name="q3" class="form-select" required>
+        <option value="A">Unsupervised Learning</option>
+        <option value="B">Reinforcement Learning</option>
+        <option value="C">Supervised Learning</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary px-4">Submit Assessment</button>
+  </form>
+</div>
+{% endblock %}

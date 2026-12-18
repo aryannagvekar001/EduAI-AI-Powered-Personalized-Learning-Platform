@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Settings & Accessibility – EduAI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1">Settings & Accessibility</h3>
+  <p class="text-secondary mb-0">Manage your profile, daily learning goals, and inclusive accessibility preferences.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="edu-card">
+      <h5 class="fw-semibold mb-3">Profile & Accessibility</h5>
+      <form method="POST" action="{{ url_for('auth.settings') }}">
+        <div class="mb-3">
+          <label class="form-label small text-secondary">Full Name</label>
+          <input type="text" name="name" class="form-control" value="{{ current_user.name }}" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-secondary">Daily Learning Goal (minutes)</label>
+          <input type="number" name="daily_goal_minutes" class="form-control" min="10" max="480" value="{{ current_user.daily_goal_minutes }}" required />
+        </div>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label small text-secondary">Font Size (Accessibility)</label>
+            <select name="font_size" class="form-select">
+              <option value="small" {% if current_user.font_size == 'small' %}selected{% endif %}>Small</option>
+              <option value="medium" {% if current_user.font_size == 'medium' %}selected{% endif %}>Medium (Default)</option>
+              <option value="large" {% if current_user.font_size == 'large' %}selected{% endif %}>Large (High Readability)</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-secondary">Preferred Language</label>
+            <select name="language" class="form-select">
+              <option value="en" {% if current_user.language == 'en' %}selected{% endif %}>English</option>
+              <option value="es" {% if current_user.language == 'es' %}selected{% endif %}>Español</option>
+              <option value="fr" {% if current_user.language == 'fr' %}selected{% endif %}>Français</option>
+              <option value="hi" {% if current_user.language == 'hi' %}selected{% endif %}>हिन्दी</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary px-4">Save Preferences</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="edu-card">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-volume-up text-info me-2"></i>Text-to-Speech Test</h5>
+      <p class="text-secondary small">
+        EduAI includes built-in Text-to-Speech (TTS) across lessons to support auditory learners and visual accessibility.
+      </p>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-light btn-sm" onclick="speakText('Welcome to EduAI. Quality education should be accessible to everyone.')">
+          <i class="bi bi-play-fill me-1"></i>Test Voice
+        </button>
+        <button type="button" class="btn btn-outline-light btn-sm" onclick="stopSpeech()">
+          <i class="bi bi-stop-fill me-1"></i>Stop
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

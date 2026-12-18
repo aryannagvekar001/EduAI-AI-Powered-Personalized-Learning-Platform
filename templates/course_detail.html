@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }} – EduAI{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('learning.index') }}" class="text-secondary text-decoration-none small">
+    <i class="bi bi-arrow-left me-1"></i> Back to My Learning
+  </a>
+</div>
+
+<div class="edu-card mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="badge bg-primary-subtle text-primary mb-2">{{ course.subject }}</span>
+      <h3 class="fw-bold mb-1">{{ course.title }}</h3>
+      <p class="text-secondary small mb-0">{{ course.description }}</p>
+    </div>
+    <div style="min-width: 200px;">
+      <div class="d-flex justify-content-between small text-secondary mb-1">
+        <span>Course Progress</span>
+        <span>{{ done_count }}/{{ total_count }} ({{ pct }}%)</span>
+      </div>
+      <div class="progress">
+        <div class="progress-bar" style="width: {{ pct }}%;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Chapters & Lessons Sidebar -->
+  <div class="col-lg-4">
+    <div class="edu-card">
+      <h6 class="fw-semibold text-secondary text-uppercase small mb-3">Course Curriculum</h6>
+      {% for chapter in course.chapters %}
+        <div class="mb-3">
+          <div class="fw-semibold small text-light mb-2">{{ loop.index }}. {{ chapter.title }}</div>
+          <div class="list-group list-group-flush">
+            {% for lesson in chapter.lessons %}
+              <a href="{{ url_for('learning.course_detail', course_id=course.id, lesson_id=lesson.id) }}"
+                 class="list-group-item list-group-item-action bg-transparent border-secondary-subtle px-2 py-2 rounded-2 d-flex justify-content-between align-items-center {% if active_lesson and active_lesson.id == lesson.id %}text-info fw-semibold{% else %}text-secondary{% endif %}">
+                <span class="small text-truncate me-2">
+                  {% if lesson.id in completed_ids %}
+                    <i class="bi bi-check-circle-fill text-success me-1"></i>
+                  {% else %}
+                    <i class="bi bi-circle me-1"></i>
+                  {% endif %}
+                  {{ lesson.title }}
+                </span>
+                <small style="font-size: 0.72rem;">{{ lesson.duration_minutes }}m</small>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Active Lesson Content -->
+  <div class="col-lg-8">
+    {% if active_lesson %}
+    <div class="edu-card">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-3 border-bottom border-secondary-subtle">
+        <div>
+          <small class="text-info">{{ active_lesson.difficulty }} • {{ active_lesson.duration_minutes }} min</small>
+          <h4 class="fw-bold mb-0">{{ active_lesson.title }}</h4>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-light" onclick="speakText(document.getElementById('lessonBody').innerText)">
+            <i class="bi bi-volume-up me-1"></i>Listen
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-light" onclick="stopSpeech()">
+            <i class="bi bi-stop-fill"></i>
+          </button>
+        </div>
+      </div>
+
+      <p class="text-secondary mb-3">{{ active_lesson.description }}</p>
+
+      <div id="lessonBody" class="p-3 rounded-3 mb-4" style="background: var(--bg-input); border: 1px solid var(--border-color); white-space: pre-wrap; line-height: 1.65;">{{ active_lesson.content }}</div>
+
+      <div class="d-flex justify-content-between align-items-center">
+        <a href="{{ url_for('tutor.index') }}" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-robot me-1"></i> Ask AI Tutor about this
+        </a>
+
+        {% if active_lesson.id in completed_ids %}
+          <span class="badge bg-success-subtle text-success px-3 py-2">
+            <i class="bi bi-check-circle me-1"></i>Completed
+          </span>
+        {% else %}
+          <form method="POST" action="{{ url_for('learning.complete_lesson', lesson_id=active_lesson.id) }}">
+            <button type="submit" class="btn btn-primary btn-sm px-4">
+              <i class="bi bi-check2 me-1"></i>Mark as Completed
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}My Progress – EduAI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-graph-up-arrow text-info me-2"></i>My Progress</h3>
+  <p class="text-secondary mb-0">Visual analytics of your learning hours, subject completion, and quiz performance.</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card">
+      <small class="text-secondary">Overall Completion</small>
+      <h3 class="fw-bold text-info mb-0">{{ overall_pct }}%</h3>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card">
+      <small class="text-secondary">Completed Lessons</small>
+      <h3 class="fw-bold mb-0">{{ completed_lessons }} / {{ total_lessons }}</h3>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card">
+      <small class="text-secondary">Total Learning Hours</small>
+      <h3 class="fw-bold text-primary mb-0">{{ total_hours }} hrs</h3>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card">
+      <small class="text-secondary">Quizzes Taken</small>
+      <h3 class="fw-bold mb-0">{{ quiz_count }}</h3>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="edu-card">
+      <h6 class="fw-semibold mb-3">Subject-Wise Completion (%)</h6>
+      <canvas id="subjectChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="edu-card">
+      <h6 class="fw-semibold mb-3">Quiz Score History (%)</h6>
+      <canvas id="quizChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="edu-card">
+      <h6 class="fw-semibold mb-3">Learning Time Breakdown (Minutes)</h6>
+      <canvas id="activityChart" height="110"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chartTextColor = "#94a3b8";
+const gridColor = "rgba(148, 163, 184, 0.1)";
+
+new Chart(document.getElementById("subjectChart"), {
+  type: "bar",
+  data: {
+    labels: {{ subject_labels | tojson }},
+    datasets: [{
+      label: "Completion %",
+      data: {{ subject_completion | tojson }},
+      backgroundColor: "rgba(59, 130, 246, 0.7)",
+      borderRadius: 8
+    }]
+  },
+  options: {
+    scales: {
+      y: { beginAtZero: true, max: 100, ticks: { color: chartTextColor }, grid: { color: gridColor } },
+      x: { ticks: { color: chartTextColor }, grid: { display: false } }
+    },
+    plugins: { legend: { display: false } }
+  }
+});
+
+new Chart(document.getElementById("quizChart"), {
+  type: "line",
+  data: {
+    labels: {{ quiz_labels | tojson }},
+    datasets: [{
+      label: "Score %",
+      data: {{ quiz_scores | tojson }},
+      borderColor: "#06b6d4",
+      backgroundColor: "rgba(6, 182, 212, 0.15)",
+      fill: true,
+      tension: 0.35
+    }]
+  },
+  options: {
+    scales: {
+      y: { beginAtZero: true, max: 100, ticks: { color: chartTextColor }, grid: { color: gridColor } },
+      x: { ticks: { color: chartTextColor }, grid: { display: false } }
+    },
+    plugins: { legend: { display: false } }
+  }
+});
+
+new Chart(document.getElementById("activityChart"), {
+  type: "bar",
+  data: {
+    labels: {{ activity_labels | tojson }},
+    datasets: [{
+      label: "Minutes",
+      data: {{ activity_minutes | tojson }},
+      backgroundColor: "rgba(139, 92, 246, 0.7)",
+      borderRadius: 8
+    }]
+  },
+  options: {
+    scales: {
+      y: { beginAtZero: true, ticks: { color: chartTextColor }, grid: { color: gridColor } },
+      x: { ticks: { color: chartTextColor }, grid: { display: false } }
+    },
+    plugins: { legend: { display: false } }
+  }
+});
+</script>
+{% endblock %}

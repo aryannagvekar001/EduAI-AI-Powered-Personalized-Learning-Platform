@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}AI Tutor – EduAI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-robot text-info me-2"></i>AI Tutor</h3>
+    <p class="text-secondary small mb-0">Ask questions, request examples, or get beginner-friendly explanations.</p>
+  </div>
+  <form method="POST" action="{{ url_for('tutor.clear') }}">
+    <button type="submit" class="btn btn-sm btn-outline-light">
+      <i class="bi bi-trash me-1"></i>Clear Chat
+    </button>
+  </form>
+</div>
+
+{% if not ai_configured %}
+<div class="alert alert-warning border-warning-subtle rounded-3 mb-3">
+  <i class="bi bi-exclamation-triangle-fill me-2"></i>
+  <strong>Gemini API Key Not Configured:</strong> Add <code>GEMINI_API_KEY=your_key_here</code> to your <code>.env</code> file and restart the server to enable live AI Tutor responses.
+</div>
+{% endif %}
+
+<div class="edu-card">
+  <div id="chatBox" class="chat-container mb-3">
+    {% if messages %}
+      {% for msg in messages %}
+        <div class="chat-bubble {% if msg.role == 'user' %}chat-user{% else %}chat-assistant{% endif %}">
+          <div class="small fw-semibold mb-1 {% if msg.role == 'user' %}text-info{% else %}text-primary{% endif %}">
+            {% if msg.role == 'user' %}You{% else %}EduAI Tutor{% endif %}
+          </div>
+          <div class="chat-message-text">{{ msg.message }}</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="text-center text-secondary py-5" id="emptyState">
+        <i class="bi bi-chat-square-dots fs-1 mb-2 d-block text-info"></i>
+        <p class="mb-1 fw-medium">Start a conversation with your AI Tutor</p>
+        <small>Try asking: "Explain Python recursion with a simple example" or "How do quadratic equations work?"</small>
+      </div>
+    {% endif %}
+  </div>
+
+  <form id="tutorForm" class="d-flex gap-2">
+    <input type="text" id="tutorInput" class="form-control" placeholder="Ask any educational question..." autocomplete="off" required />
+    <button type="submit" class="btn btn-primary px-4" id="sendBtn">
+      <i class="bi bi-send-fill"></i>
+    </button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chatBox = document.getElementById("chatBox");
+const tutorForm = document.getElementById("tutorForm");
+const tutorInput = document.getElementById("tutorInput");
+const sendBtn = document.getElementById("sendBtn");
+
+function appendBubble(role, text) {
+  const empty = document.getElementById("emptyState");
+  if (empty) empty.remove();
+
+  const bubble = document.createElement("div");
+  bubble.className = "chat-bubble " + (role === "user" ? "chat-user" : "chat-assistant");
+
+  const label = document.createElement("div");
+  label.className = "small fw-semibold mb-1 " + (role === "user" ? "text-info" : "text-primary");
+  label.textContent = role === "user" ? "You" : "EduAI Tutor";
+
+  const body = document.createElement("div");
+  body.className = "chat-message-text";
+  body.textContent = text;
+
+  bubble.appendChild(label);
+  bubble.appendChild(body);
+  chatBox.appendChild(bubble);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+chatBox.scrollTop = chatBox.scrollHeight;
+
+tutorForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = tutorInput.value.trim();
+  if (!msg) return;
+
+  appendBubble("user", msg);
+  tutorInput.value = "";
+  sendBtn.disabled = true;
+
+  try {
+    const res = await fetch("{{ url_for('tutor.ask') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: msg })
+    });
+    const data = await res.json();
+    appendBubble("assistant", data.reply || "No response received.");
+  } catch (err) {
+    appendBubble("assistant", "Network error while contacting AI Tutor.");
+  } finally {
+    sendBtn.disabled = false;
+    tutorInput.focus();
+  }
+});
+</script>
+{% endblock %}

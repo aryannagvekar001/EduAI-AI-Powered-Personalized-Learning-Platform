@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Study Planner – EduAI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-calendar-check text-info me-2"></i>AI Study Planner</h3>
+  <p class="text-secondary mb-0">Set your learning goal, daily study time, and subjects to build a structured timetable.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="edu-card">
+      <h5 class="fw-semibold mb-3">Create Study Plan</h5>
+      <form method="POST" action="{{ url_for('planner.index') }}">
+        <div class="mb-3">
+          <label class="form-label small text-secondary">Learning Goal</label>
+          <input type="text" name="goal" class="form-control" placeholder="e.g. Master Python & Algebra" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-secondary">Daily Study Time (minutes)</label>
+          <input type="number" name="daily_minutes" class="form-control" min="15" max="360" value="45" required />
+        </div>
+        <div class="mb-4">
+          <label class="form-label small text-secondary d-block">Choose Subjects</label>
+          {% for subj in available_subjects %}
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="checkbox" name="subjects" value="{{ subj }}" id="subj_{{ loop.index }}" {% if loop.index <= 2 %}checked{% endif %} />
+              <label class="form-check-label small" for="subj_{{ loop.index }}">{{ subj }}</label>
+            </div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Generate Timetable</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    {% if plans %}
+      {% for plan in plans %}
+        <div class="edu-card mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary-subtle">
+            <div>
+              <h5 class="fw-bold mb-0">{{ plan.goal }}</h5>
+              <small class="text-secondary">{{ plan.daily_minutes }} min/day • {{ plan.subjects }}</small>
+            </div>
+            <small class="text-secondary">{{ plan.created_at.strftime('%b %d, %Y') }}</small>
+          </div>
+
+          <div class="list-group list-group-flush">
+            {% for task in plan.tasks %}
+              <div class="list-group-item bg-transparent border-secondary-subtle px-0 d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                  <form method="POST" action="{{ url_for('planner.toggle_task', task_id=task.id) }}">
+                    <button type="submit" class="btn btn-sm {% if task.completed %}btn-success{% else %}btn-outline-light{% endif %}">
+                      <i class="bi {% if task.completed %}bi-check-lg{% else %}bi-circle{% endif %}"></i>
+                    </button>
+                  </form>
+                  <div>
+                    <div class="small fw-semibold {% if task.completed %}text-decoration-line-through text-secondary{% endif %}">
+                      {{ task.day_label }}: {{ task.topic }}
+                    </div>
+                    <small class="text-secondary">{{ task.subject }} • {{ task.duration_minutes }} min</small>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="edu-card text-center py-5">
+        <i class="bi bi-calendar3 fs-1 text-info mb-3 d-block"></i>
+        <h5 class="fw-semibold">No Study Plans Yet</h5>
+        <p class="text-secondary small mb-0">Create your first personalized study timetable on the left.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

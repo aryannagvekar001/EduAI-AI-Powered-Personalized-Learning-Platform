@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Practice & Quizzes – EduAI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-patch-question-fill text-info me-2"></i>AI Quiz Generator</h3>
+  <p class="text-secondary mb-0">Generate 4-option multiple-choice quizzes, get instant grading, and review explanations.</p>
+</div>
+
+{% if ai_notice %}
+<div class="alert alert-info rounded-3 mb-3">
+  <i class="bi bi-info-circle me-2"></i>{{ ai_notice }}
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Generator Form -->
+  <div class="col-lg-4">
+    <div class="edu-card mb-4">
+      <h5 class="fw-semibold mb-3">Create a Quiz</h5>
+      <form method="POST" action="{{ url_for('quizzes.index') }}">
+        <input type="hidden" name="action" value="generate" />
+        <div class="mb-3">
+          <label class="form-label small text-secondary">Subject</label>
+          <select name="subject" class="form-select">
+            {% for s in subjects %}
+              <option value="{{ s }}">{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-secondary">Topic</label>
+          <input type="text" name="topic" class="form-control" placeholder="e.g. Functions, Linear Equations" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small text-secondary">Difficulty</label>
+          <select name="difficulty" class="form-select">
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="form-label small text-secondary">Number of Questions</label>
+          <select name="num_questions" class="form-select">
+            <option value="3">3 Questions</option>
+            <option value="5" selected>5 Questions</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary w-100" id="generateQuizBtn" onclick="this.innerHTML='<span class=\'spinner-border spinner-border-sm me-2\'></span>Generating...';">
+          <i class="bi bi-lightning-charge me-1"></i>Generate Quiz
+        </button>
+      </form>
+    </div>
+
+    <!-- Past Results -->
+    <div class="edu-card">
+      <h6 class="fw-semibold mb-3">Recent Quiz Scores</h6>
+      {% if past_results %}
+        <div class="d-flex flex-column gap-2">
+          {% for r in past_results %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-secondary-subtle">
+              <div>
+                <div class="small fw-medium">{{ r.subject }}</div>
+                <small class="text-secondary" style="font-size: 0.72rem;">{{ r.topic }}</small>
+              </div>
+              <span class="badge bg-primary-subtle text-primary">{{ r.score }}/{{ r.total_questions }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-secondary small mb-0">No quizzes completed yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Active Quiz or Evaluation -->
+  <div class="col-lg-8">
+    {% if evaluation %}
+      <div class="edu-card">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom border-secondary-subtle">
+          <div>
+            <h4 class="fw-bold mb-0">Quiz Results: {{ evaluation.score }} / {{ evaluation.total }}</h4>
+            <small class="text-secondary">{{ evaluation.meta.subject }} • {{ evaluation.meta.topic }}</small>
+          </div>
+          <span class="badge bg-info-subtle text-info fs-6 px-3 py-2">
+            {{ ((evaluation.score / evaluation.total) * 100)|round(1) }}%
+          </span>
+        </div>
+
+        {% for item in evaluation.details %}
+          <div class="p-3 rounded-3 mb-3" style="background: var(--bg-input); border: 1px solid var(--border-color);">
+            <div class="fw-semibold mb-2">{{ loop.index }}. {{ item.question }}</div>
+            <div class="small mb-1">
+              Your Answer:
+              <span class="{% if item.is_correct %}text-success{% else %}text-danger{% endif %} fw-semibold">
+                {{ item.user_answer }}
+              </span>
+              {% if not item.is_correct %}
+                • Correct Answer: <span class="text-success fw-semibold">{{ item.correct_option }}</span>
+              {% endif %}
+            </div>
+            <small class="text-secondary"><i class="bi bi-lightbulb text-warning me-1"></i>{{ item.explanation }}</small>
+          </div>
+        {% endfor %}
+      </div>
+    {% elif questions %}
+      <div class="edu-card">
+        <div class="mb-3 pb-2 border-bottom border-secondary-subtle">
+          <h5 class="fw-bold mb-0">{{ quiz_meta.subject }} – {{ quiz_meta.topic }}</h5>
+          <small class="text-secondary">Difficulty: {{ quiz_meta.difficulty }}</small>
+        </div>
+
+        <form method="POST" action="{{ url_for('quizzes.index') }}">
+          <input type="hidden" name="action" value="submit" />
+          {% for q in questions %}
+            {% set q_idx = loop.index0 %}
+            <div class="p-3 rounded-3 mb-3" style="background: var(--bg-input); border: 1px solid var(--border-color);">
+              <div class="fw-semibold mb-3">{{ loop.index }}. {{ q.question_text }}</div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="q_{{ q_idx }}" value="A" id="q{{ q_idx }}a" required />
+                <label class="form-check-label small" for="q{{ q_idx }}a">A) {{ q.option_a }}</label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="q_{{ q_idx }}" value="B" id="q{{ q_idx }}b" />
+                <label class="form-check-label small" for="q{{ q_idx }}b">B) {{ q.option_b }}</label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="q_{{ q_idx }}" value="C" id="q{{ q_idx }}c" />
+                <label class="form-check-label small" for="q{{ q_idx }}c">C) {{ q.option_c }}</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="q_{{ q_idx }}" value="D" id="q{{ q_idx }}d" />
+                <label class="form-check-label small" for="q{{ q_idx }}d">D) {{ q.option_d }}</label>
+              </div>
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-primary px-4">Submit Quiz</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="edu-card text-center py-5">
+        <i class="bi bi-ui-checks-grid fs-1 text-info mb-3 d-block"></i>
+        <h5 class="fw-semibold">Ready to test your knowledge?</h5>
+        <p class="text-secondary small mb-0">Select a subject and topic on the left to generate a practice quiz.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
